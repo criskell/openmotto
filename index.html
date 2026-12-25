@@ -151,7 +151,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 
 const $=id=>document.getElementById(id), V=(x,y,z)=>new THREE.Vector3(x,y,z);
-const I={...window.PARTES}, LAMPS=window.PAINEL, AULAS=window.AULAS, P={};
+const I={...window.PARTES,...window.PARTES_EXTRA}, LAMPS=window.PAINEL, AULAS=window.AULAS, P={};
 for(const [k,l] of Object.entries(LAMPS))I['l_'+k]=[l[0],l[1],l[2]];
 const add=(id,o)=>{o.traverse(c=>{if(c.isMesh)c.userData.part=id});(P[id]??=[]).push(o)};
 
@@ -308,6 +308,13 @@ rod([-.06,0,0],[0,0,0],.016,metal(),shifter);
 const brake=pivot(-.255,.24,-.08);
 {const g=item('pedalfreio',brake); rod([.07,0,0],[0,0,0],.016,metal(),g); rod([0,0,0],[-.01,.03,.2],.013,metal(),g);
  mesh(new THREE.BoxGeometry(.085,.024,.075),black(),g,[-.02,.035,.22]);}
+moto.updateMatrixWorld(true);
+{const caixa=new THREE.Box3(); for(const o of P.pneut)caixa.expandByObject(o);
+ const c=caixa.getCenter(V(0,0,0)), g=item('tambor',moto);
+ mesh(new THREE.CylinderGeometry(.085,.085,.045,36),metal(),g,[-.085,c.y,c.z],[0,0,Math.PI/2]);
+ mesh(new THREE.CylinderGeometry(.03,.03,.06,20),black(),g,[-.09,c.y,c.z],[0,0,Math.PI/2]);
+ rod([-.12,c.y,c.z],[-.13,c.y-.09,c.z+.01],.012,metal(),g);
+ rod([-.13,c.y-.09,c.z+.01],[-.19,.2,-.09],.008,metal(),g);}
 const kickArm=pivot(-.19,.29,-.27);
 {const g=item('kick',kickArm); rod([0,0,0],[-.035,.17,-.13],.014,metal(),g); rod([-.05,.17,-.13],[.03,.17,-.13],.022,black(),g);
  mesh(new THREE.CylinderGeometry(.028,.028,.04,20),black(),g,[0,0,0],[0,0,Math.PI/2]);}
@@ -372,8 +379,8 @@ const FAZ={
     if(S.cavalete)return why('Recolha o cavalete antes de sair.');
     if(S.marcha)S.vel=S.marcha*15},
   solta:()=>{S.vel=Math.min(S.vel,S.marcha*10); bump('gas',k=>moving.acelerador.rotation.x=k*.2)},
-  freiod:()=>{bump('fd',k=>{moving.freiod.rotation.y=k*.22; brakeLight(k)}); S.vel=Math.max(0,S.vel-20)},
-  freiot:()=>{bump('ft',k=>{brake.rotation.x=k*.2; brakeLight(k)}); S.vel=Math.max(0,S.vel-20)},
+  freiod:()=>{bump('fd',k=>{moving.freiod.rotation.y=k*.22; brakeLight(k); glow(['freiodisco'],k>.05?1.5:0,'#ff5a1f')},1.6); S.vel=Math.max(0,S.vel-20)},
+  freiot:()=>{bump('ft',k=>{brake.rotation.x=k*.2; brakeLight(k); glow(['tambor'],k>.05?1.5:0,'#ff5a1f')},1.6); S.vel=Math.max(0,S.vel-20)},
   farol:()=>{S.farol=!S.farol; pose()},
   seta:()=>{S.seta=!S.seta},
   buzina:()=>{msg='Bi bi!'},
@@ -382,7 +389,7 @@ const FAZ={
 const ACT={
   cavalete:['Baixar / recolher','cavalete'], banco:['Abrir / fechar','banco'], tanque:['Abrir / fechar banco','banco'], porta:['Abrir / fechar banco','banco'],
   chave:['Girar a chave','chave'], partida:['Dar a partida','partida'], kick:['Acionar','kick'], cambio_ponta:['Pisar na ponta','sobe'], cambio_calc:['Pisar no calcanhar','desce'],
-  acelerador:['Acelerar','acelera'], freiod:['Apertar','freiod'], pedalfreio:['Pisar','freiot'], farol:['Acender / apagar','farol'], farolsw:['Acender / apagar','farol'],
+  acelerador:['Acelerar','acelera'], freiod:['Apertar','freiod'], pedalfreio:['Pisar','freiot'], freiodisco:['Frear a frente','freiod'], tambor:['Frear atrás','freiot'], farol:['Acender / apagar','farol'], farolsw:['Acender / apagar','farol'],
   seta:['Ligar / desligar seta','seta'], piscad:['Ligar / desligar seta','seta'], piscat:['Ligar / desligar seta','seta'], buzina:['Buzinar','buzina'],
 };
 
@@ -390,7 +397,8 @@ const ACT={
 const ids=s=>s.split(' ');
 const VIEWS={
   geral:{nome:'A moto',cam:[2.5,1.35,1.9],alvo:[0,.6,0],ids:ids('farol farolcarc escudo piscad espelho guidao painel banco bagageiro carenagem lanterna piscat placa paralamad paralamat assoalho gancho portaobj chave cavalete cavaletec pedaleira chassi')},
-  rodas:{nome:'Rodas e freios',cam:[2.2,.8,1.6],alvo:[0,.4,.1],ids:ids('pneud pneut rodas freiodisco garfo paralamad amortecedor balanca pedalfreio')},
+  freios:{nome:'Freios',cam:[-2.8,1.68,.85],alvo:[0,.52,.04],solo:ids('freiod pedalfreio freiodisco tambor lanterna reservatorio cabos'),ids:ids('freiod pedalfreio freiodisco tambor reservatorio cabos lanterna')},
+  rodas:{nome:'Rodas e suspensão',cam:[2.2,.8,1.6],alvo:[0,.4,.1],ids:ids('pneud pneut rodas freiodisco tambor garfo paralamad amortecedor balanca')},
   motor:{nome:'Motor',cam:[-1.7,.85,-1],alvo:[0,.3,-.35],ids:ids('motor cilindro escape oleo kick filtro transmissao amortecedor balanca')},
   guidao:{nome:'Guidão',cam:[0,1.95,-.85],alvo:[0,.93,.22],ids:ids('acelerador freiod partida manopla buzina seta farolsw painel espelho chave reservatorio gancho portaobj guidao')},
   pes:{nome:'Pés',cam:[0,2.15,-1.05],alvo:[0,.22,-.02],solo:ids('cambio_ponta cambio_calc pedalfreio pedaleira cavalete cavaletec kick'),ids:ids('cambio_ponta cambio_calc pedalfreio pedaleira cavalete kick cavaletec')},
@@ -398,7 +406,7 @@ const VIEWS={
   aula:{nome:'Pilotar',cam:[2.3,1.5,1.5],alvo:[0,.55,0],ids:Object.keys(window.PARTES)},
   luzes:{nome:'Luzes',cam:[2.5,1.35,1.9],alvo:[0,.6,0],ids:Object.keys(LAMPS).map(k=>'l_'+k)},
 };
-const GROUPS={Moto:['geral','rodas','motor'],Comandos:['guidao','pes','banco'],Pilotar:['aula'],Painel:['luzes']};
+const GROUPS={Moto:['geral','freios','rodas','motor'],Comandos:['guidao','pes','banco'],Pilotar:['aula'],Painel:['luzes']};
 const ICONS={
   Moto:'<circle cx="5.5" cy="16.5" r="3"/><circle cx="18.5" cy="16.5" r="3"/><path d="M5.5 16.5L9 11h5l4.500 5.500M13 7h3l2.500 9.500M8 11H5"/>',
   Comandos:'<path d="M3 9h4l2 3h6l2-3h4M12 12v7"/><circle cx="12" cy="12" r="2"/>',
@@ -455,7 +463,7 @@ function aim(id){
 }
 function setView(name,instant){
   view=name; sel=hover=null; quiz=null; aula=null; anims.clear(); msg='';
-  moto.position.x=0; shifter.rotation.x=brake.rotation.x=kickArm.rotation.x=0; moving.freiod.rotation.y=moving.acelerador.rotation.x=0; brakeLight(0);
+  moto.position.x=0; shifter.rotation.x=brake.rotation.x=kickArm.rotation.x=0; moving.freiod.rotation.y=moving.acelerador.rotation.x=0; brakeLight(0); glow(['freiodisco','tambor'],0);
   S=fresh(); S.banco=name==='banco'; pose(true);
   const v=VIEWS[name];
   ghost(!!v.solo,v.solo);
@@ -470,11 +478,13 @@ function build(){
   renderer.domElement.style.opacity=lamps?0:1;
   $('calls').innerHTML=view==='geral'&&!quiz?CALLS.map(([a,t,n])=>`<button class="call" data-faz="${a}" data-call="${a}"><small></small><b>${n}</b></button>`).join(''):'';
   if(view==='pes'&&!quiz)$('calls').innerHTML=PEDAIS.map(([id,cima,nome])=>`<button class="call" data-id="${id}" data-pedal="${id}"><small>${cima}</small><b>${nome}</b></button>`).join('');
+  if(view==='freios'&&!quiz)$('calls').innerHTML=FREIOS.map(([id,cima,nome])=>`<button class="call" data-id="${id}" data-pedal="${id}"><small>${cima}</small><b>${nome}</b></button>`).join('');
   $('lamps').innerHTML=!lamps?'':Object.entries(LAMPS).map(([k,l])=>
     `<button data-id="l_${k}" aria-label="${quiz?'símbolo':l[0]}" style="color:${l[3]}"><svg viewBox="-55 -55 110 110" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${l[4]}</svg></button>`).join('');
   panel(); mark();
 }
 const CALLS=[['banco','Abrir','Banco',[0,.86,-.45],'banco'],['chave','Ligar','Ignição',[0,1.12,.25],'chave'],['cavalete','Recolher','Cavalete',[.42,.3,.12],'cavalete']];
+const FREIOS=[['freiod','Mão direita','Manete',[-.3,.98,.27]],['pedalfreio','Pé direito','Pedal',[-.27,.27,.14]],['freiodisco','Freia a frente','Disco',[-.08,.3,.66]],['tambor','Freia atrás','Tambor',[-.12,.3,-.62]]];
 const PEDAIS=[['cambio_ponta','Pé esquerdo · sobe','Ponta',[.32,.28,.09]],['cambio_calc','Pé esquerdo · desce','Calcanhar',[.32,.28,-.22]],['pedalfreio','Pé direito','Freio',[-.27,.27,.14]]];
 function panel(){
   document.body.classList.toggle('aula',view==='aula'&&!!aula);
@@ -580,7 +590,7 @@ document.addEventListener('click',e=>{
   else if(t.id==='quit'){quiz=null;build()}
   else if(t.id==='skip'&&!quiz.locked){quiz.missed=true; aimIfHidden(quiz.order[quiz.i]); reveal('É esta, em verde.')}
 });
-const aimIfHidden=id=>{if(!id.startsWith('l_')&&view!=='banco'&&view!=='pes')aim(id)};
+const aimIfHidden=id=>{if(!id.startsWith('l_')&&view!=='banco'&&view!=='pes'&&view!=='freios')aim(id)};
 
 // ---------- clique no 3D ----------
 const ray=new THREE.Raycaster(), mouse=new THREE.Vector2();
@@ -629,7 +639,7 @@ function frame(){
   if(S.seta){const on=Math.sin(clock.elapsedTime*9)>0; glow(['piscad','piscat'],on?4:0,'#ff9a00'); frame.seta=true}
   else if(frame.seta){glow(['piscad','piscat'],0); frame.seta=false}
   renderer.render(scene,camera);
-  for(const [id,,,at] of PEDAIS){
+  for(const [id,,,at] of [...PEDAIS,...FREIOS]){
     const b=document.querySelector(`[data-pedal="${id}"]`); if(!b)continue;
     pt.set(...at).project(camera); b.style.display=flight?'none':''; b.style.left=(pt.x+1)/2*innerWidth+'px'; b.style.top=(1-pt.y)/2*innerHeight+'px';
   }

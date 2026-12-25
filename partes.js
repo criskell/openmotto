@@ -1,4 +1,5 @@
 // id: [nome, o que é, dica]
+window.PARTES_EXTRA={tambor:['Freio traseiro (tambor)','Fica dentro do cubo da roda traseira. O pedal direito puxa uma vareta que abre as sapatas contra o tambor.','Pedal com curso muito longo pede regulagem. Se ranger ou não segurar, leve à oficina.']};
 window.PARTES = {
   guidao:['Guidão','Onde ficam as mãos; vira a roda da frente.','Braços relaxados, cotovelos levemente dobrados.'],
   manopla:['Manopla esquerda','Apoio da mão esquerda.','A Biz não tem manete de embreagem: aqui a mão só segura e usa os botões.'],
