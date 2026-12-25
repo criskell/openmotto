@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenMotto · aprenda a pilotar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+  :root{--stage:#171717;--side:#1e1e1e;--sel:#313131;--line:#2e2e2e;--text:#f2f2f2;--mute:#8b8b8b;--blue:#3e6ae1;--dock:64px}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--stage);color:var(--text);font:400 14px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  canvas{display:block;touch-action:none;transition:opacity .3s}
+  button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}
+  button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+  header{position:fixed;left:32px;top:24px;height:36px;display:flex;align-items:center;pointer-events:none;z-index:2}
+  header h1{margin:0;font-size:.95rem;font-weight:500;letter-spacing:.55em;text-transform:uppercase;line-height:1}
+
+  #tabs{position:fixed;top:24px;left:calc(50% - 150px);transform:translateX(-50%);display:flex;background:#222;border-radius:8px;padding:3px;white-space:nowrap;z-index:3}
+  #tabs:empty{display:none}
+  #tabs button{height:30px;padding:0 18px;border-radius:6px;color:var(--mute);font-weight:500;font-size:.84rem}
+  #tabs button:hover{color:var(--text)}
+  #tabs button[aria-pressed=true]{background:#3a3a3a;color:#fff}
+
+  #groups{position:fixed;left:0;right:0;bottom:0;height:var(--dock);display:flex;justify-content:center;gap:8px;background:#000;z-index:5}
+  #groups button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:96px;color:#777;font-size:.7rem;font-weight:500}
+  #groups button:hover{color:#ccc}
+  #groups button[aria-pressed=true]{color:#fff}
+  #groups svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+
+  #info{position:fixed;left:32px;top:92px;width:280px;max-height:calc(100% - 220px);overflow-y:auto;z-index:2;scrollbar-width:none}
+  #info h2{margin:0 0 12px;font-size:2rem;font-weight:500;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}
+  #info p{margin:0;max-width:32ch;color:#a9a9a9}
+  .kicker{margin-bottom:6px!important;font-size:.8rem;color:#6f6f6f!important}
+  .tip{margin-top:18px!important;padding-top:16px;border-top:1px solid var(--line)}
+  .tip b{display:block;color:var(--text);font-weight:600}
+  .action{display:inline-block;margin:22px 8px 0 0;height:38px;padding:0 28px;border-radius:4px;background:var(--blue);color:#fff;font-weight:500;font-size:.86rem}
+  .action:hover{background:#5480ee}
+  .action.line{background:#2c2c2c;color:var(--text)}
+  .action.line:hover{background:#383838}
+
+  #index{position:fixed;right:0;top:0;bottom:var(--dock);width:300px;display:flex;flex-direction:column;background:var(--side);z-index:2}
+  #index:empty{display:none}
+  .box{display:flex;flex-direction:column;flex:1;min-height:0;padding:0 12px}
+  .head{display:flex;justify-content:space-between;align-items:center;flex:none;height:76px;padding:8px 12px 0;font-size:1rem;font-weight:600}
+  .head span{color:var(--mute);font-weight:400;font-size:.84rem;font-variant-numeric:tabular-nums}
+  #list{overflow-y:auto;min-height:0;scrollbar-width:none}
+  #list button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:38px;padding:6px 12px;border-radius:6px;text-align:left;font-weight:500;font-size:.86rem;line-height:1.25}
+  #list button:hover{background:#282828}
+  #list button.sel{background:var(--sel)}
+  #list button.seen::after{content:"";flex:none;width:5px;height:9px;margin-right:2px;border:solid #777;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+  #list button.sel::after{border-color:var(--blue)}
+  #quizbtn{flex:none;margin:12px 24px 20px}
+
+  .bar{height:2px;background:var(--line);margin:6px 0 20px}
+  .bar i{display:block;height:100%;background:var(--blue);transition:width .4s}
+
+  #tools{position:fixed;right:324px;top:24px;display:flex;gap:20px;align-items:center;height:36px;z-index:3;white-space:nowrap;font-size:.82rem;color:#b5b5b5}
+  #tools label{display:flex;gap:8px;align-items:center;cursor:pointer}
+  #tools input{accent-color:var(--blue);margin:0}
+  #explode{width:100px}
+
+  #calls,#pins{position:fixed;inset:0;pointer-events:none}
+  .call{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;pointer-events:auto;line-height:1.25}
+  .call small{color:var(--mute);font-size:.75rem}
+  .call b{font-weight:600;font-size:.9rem}
+  .call::after{content:"";width:1px;height:40px;margin-top:6px;background:linear-gradient(#777,transparent)}
+  .call:hover b{color:#8fabf0}
+  .pin{position:absolute;width:20px;height:20px;margin:-10px;border-radius:50%;background:#fff;color:#111;font-size:10px;font-weight:600;line-height:20px;pointer-events:auto}
+  .pin.sel{background:var(--blue);color:#fff;box-shadow:0 0 0 2px #fff}
+  #tag{position:fixed;pointer-events:none;padding:4px 10px;border-radius:4px;background:#000;color:#fff;font-size:.8rem;font-weight:500;display:none;z-index:6}
+
+  #lamps{position:fixed;left:336px;right:324px;top:92px;bottom:calc(var(--dock) + 24px);display:none;place-content:safe center;grid-template-columns:repeat(4,minmax(0,104px));gap:4px;overflow:auto}
+  #lamps button{aspect-ratio:1;padding:24px;border-radius:8px}
+  #lamps button:hover{background:#222}
+  #lamps button.sel{background:var(--sel)}
+  #lamps button.good{box-shadow:inset 0 0 0 2px #35d07f}
+  #lamps button.wrong{box-shadow:inset 0 0 0 2px #ff5147}
+  #lamps svg{width:100%;height:100%}
+
+  #credit{position:fixed;left:32px;bottom:calc(var(--dock) + 8px);font-size:.62rem;color:#5c5c5c;z-index:1;max-width:280px;line-height:1.4}
+  #credit a{color:inherit}
+  #err{position:fixed;inset:0;display:none;place-content:center;text-align:center;padding:20px;background:var(--stage);z-index:7}
+  .good-t{color:#35d07f}.bad-t{color:#ff7a72}
+
+  @media (max-width:1180px){
+    header,#info,#credit{left:20px}
+    #info{width:230px;top:140px}
+    #index{width:240px}
+    #tabs{left:20px;top:76px;transform:none}
+    #tools{right:260px}
+    #credit{max-width:230px}
+    #lamps{left:262px;right:252px;top:140px;grid-template-columns:repeat(3,minmax(0,96px))}
+  }
+  @media (max-width:800px){
+    header{top:10px}
+    #tabs{left:12px;right:12px;top:54px;overflow-x:auto}
+    #tools,#calls{display:none!important}
+    #credit{left:auto;right:12px;top:6px;bottom:auto;max-width:58%;font-size:.5rem;text-align:right}
+    #groups button{width:25%}
+    #info{top:104px;width:calc(100% - 40px);max-height:22vh}
+    #info h2{font-size:1.5rem;margin-bottom:6px}
+    .action{margin-top:10px;height:32px}
+    #index{left:0;width:auto;top:auto;height:28vh}
+    .head{height:40px;padding-top:0}
+    #quizbtn{margin:6px 24px 10px}
+    #lamps{left:16px;right:16px;top:34vh;bottom:calc(28vh + var(--dock) + 10px)}
+  }
+
+  #hud{position:fixed;left:32px;bottom:calc(var(--dock) + 46px);display:flex;gap:16px;align-items:center;z-index:2;color:var(--mute);font-size:.82rem;font-variant-numeric:tabular-nums}
+  #hud .on{color:#35d07f}
+  .gears{display:flex;gap:2px}.gears i{font-style:normal;width:22px;height:22px;line-height:22px;text-align:center;border-radius:4px}
+  .gears i.at{background:#fff;color:#111;font-weight:600}.gears i.at.n{background:#35d07f}
+  .blink{color:#ffb000;animation:blink .7s steps(1) infinite}@keyframes blink{50%{opacity:0}}
+  .tip.bad{color:#ff8a80}
+  @media (max-width:800px){#hud{left:12px;bottom:calc(28vh + var(--dock) + 8px);gap:10px;font-size:.72rem}}
+  /* no celular, a aula ocupa o lugar da lista */
+  @media (max-width:800px){
+    body.aula #index{display:none}
+    body.aula #info{top:auto;bottom:calc(var(--dock) + 8px);max-height:34vh}
+    body.aula #hud{bottom:calc(34vh + var(--dock) + 14px)}
+    body.aula #info{left:0;width:100%;padding:12px 20px 4px;background:var(--stage)}
+    #tabs{scrollbar-width:none}
+  }
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header><h1>OpenMotto</h1></header>
+<div id="calls"></div>
+<div id="lamps"></div>
+<div id="hud"></div>
+<div id="tag"></div>
+<section id="info" aria-live="polite"></section>
+<aside id="index"></aside>
+<nav id="tabs"></nav>
+<nav id="groups"></nav>
+<div id="credit">Moto: <a href="https://vinish.dev/free-3d-models/motorcycles">Scooter</a> © Vinish.Dev · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, modificada (cores, recorte em peças, comandos acrescentados)</div>
+<div id="err">Carregando o modelo 3D…</div>
+<script>
+  const err=document.getElementById('err'); err.style.display='grid';
+  setTimeout(()=>{if(!window.ready)err.innerHTML='Não consegui carregar o 3D.<br>Ele precisa de internet e de um navegador com WebGL.'},30000);
+</script>
+<script src="partes.js"></script>
+<script src="modelos/moto.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+const $=id=>document.getElementById(id), V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const I={...window.PARTES}, LAMPS=window.PAINEL, AULAS=window.AULAS, P={};
+for(const [k,l] of Object.entries(LAMPS))I['l_'+k]=[l[0],l[1],l[2]];
+const add=(id,o)=>{o.traverse(c=>{if(c.isMesh)c.userData.part=id});(P[id]??=[]).push(o)};
+
+// ================= cena =================
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+document.body.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color('#171717');
+scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;
+const camera=new THREE.PerspectiveCamera(40,1,.02,60);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;
+const sun=new THREE.DirectionalLight('#ffffff',1.2); sun.position.set(3,5,3); scene.add(sun);
+const sh=document.createElement('canvas'); sh.width=sh.height=256;
+{const c=sh.getContext('2d'), g=c.createRadialGradient(128,128,10,128,128,128);
+ g.addColorStop(0,'rgba(0,0,0,.8)'); g.addColorStop(1,'rgba(0,0,0,0)'); c.fillStyle=g; c.fillRect(0,0,256,256);}
+const shadow=new THREE.Mesh(new THREE.PlaneGeometry(1.3,2.6),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sh),transparent:true,depthWrite:false}));
+shadow.rotation.x=-Math.PI/2; scene.add(shadow);
+
+// ================= moto =================
+// Frente = +Z. Lado esquerdo de quem pilota = +X.
+const buf=await (await fetch('data:application/octet-stream;base64,'+window.MOTO_GLB)).arrayBuffer();
+const glb=(await new GLTFLoader().parseAsync(buf,'')).scene;
+glb.updateMatrixWorld(true);
+const moto=new THREE.Group(); scene.add(moto);
+const pivot=(x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);moto.add(g);return g};
+const moving={banco:pivot(0,.78,-.12),cavalete:pivot(.14,.25,-.02),freiod:pivot(-.17,.975,.27),acelerador:pivot(-.29,.98,.21)};
+
+function classify(node,m,c){
+  const ax=Math.abs(c.x), L=c.x>0;
+  if(node==='Side_Stand')return 'cavalete';
+  if(node.startsWith('Wheel')){
+    if(/Tyre|Tread/.test(m))return node==='Wheel_Front'?'pneud':'pneut';
+    return m==='Disc'?'freiodisco':'rodas';
+  }
+  if(node==='Body')switch(m){
+    case 'Paint_Mint': return c.z>.2?'escudo':Math.abs(c.z)<.15?'assoalho':'carenagem';
+    case 'Paint_Cream': return c.z>.2?'escudo':'carenagem';
+    case 'Frame_Black': return c.z>0?'chassi':'cavaletec';
+    case 'Alloy_Black': return 'chassi';
+    case 'Chrome':
+      if(c.z<-.7)return 'bagageiro';
+      if(c.y<.4)return 'assoalho';
+      if(c.z<-.3)return 'carenagem';
+      if(ax>.12&&c.z>.38&&c.y>.7)return 'piscad';
+      if(ax<.03&&c.y>.78)return 'gancho';
+      if(ax<.03&&c.z<.3)return 'chave';
+      return 'escudo';
+    case 'Bolt': case 'Plate': case 'Plate_Back': return 'placa';
+    case 'Spring_White': return 'amortecedor';
+    case 'Rubber': return 'assoalho';
+    case 'Plastic': return 'paralamat';
+    case 'Dark': return c.z>.5?'escudo':c.y>.7?'portaobj':'carenagem';
+    case 'Seat_Brown': case 'Seam': return 'banco';
+    case 'Lamp_Amber': return c.z>0?'piscad':'piscat';
+    case 'Lamp_Red': return 'lanterna';
+  }
+  if(node==='Fork'){
+    if(c.y<.6){
+      if(m==='Paint_Mint')return 'paralamad';
+      if(m==='Pad'||m==='Caliper_Black')return 'freiodisco';
+      if(m==='Cable')return 'cabos';
+      return m==='Chrome'&&ax<.02?'paralamad':'garfo';
+    }
+    switch(m){
+      case 'Paint_Mint': return 'farolcarc';
+      case 'Lens': case 'Reflector': case 'Bulb': return 'farol';
+      case 'Mirror': return 'espelho';
+      case 'Dials': return 'painel';
+      case 'Switch_Red': return 'partida';
+      case 'Switch_Grey': return 'buzina';
+      case 'Reservoir': return 'reservatorio';
+      case 'Seat_Brown': return L?'manopla':'acelerador';
+      case 'Cable': return L&&c.y>.9?null:'cabos';            // a Biz não tem cabo de embreagem
+      case 'Chrome':
+        if(c.y>1.02&&ax>.15)return 'espelho';
+        if(c.y>1.02)return 'painel';
+        if(c.y<.9)return 'garfo';
+        if(c.z>.4)return 'farol';
+        if(ax>.24&&ax<.34&&c.z>.22)return L?null:'freiod';    // nem manete esquerdo
+        if(ax>.35&&c.z>.22)return L?null:'freiod';
+        return 'guidao';
+      case 'Steel': return c.y<.9?'garfo':'guidao';
+      case 'Dark': if(c.y>1.01)return 'reservatorio'; return ax>.18?(L?'buzina':'partida'):'guidao';
+      default: return c.y<.9?'garfo':'guidao';
+    }
+  }
+  if(node==='Swingarm')switch(m){
+    case 'Frame_Black': case 'Steel': return 'balanca';
+    case 'Alloy_Black': return 'amortecedor';
+    case 'Exhaust': case 'Steel_Brushed': case 'Chrome': return 'escape';
+    case 'Plastic': return c.x>.02?(c.z<-.57?'paralamat':'filtro'):Math.abs(c.x)<.02?'paralamat':'motor';
+    case 'Rubber': return 'transmissao';
+    case 'Cast': case 'Cast_Black':
+      if(c.x>.05&&c.z<-.3)return 'transmissao';
+      return Math.abs(c.x)<.02&&c.y>.25&&c.z>-.32?'cilindro':'motor';
+    default: return c.x>.05&&c.z<-.25?'transmissao':'motor';
+  }
+  return 'chassi';
+}
+// pedaços soltos de cada malha
+function islands(geo){
+  const p=geo.attributes.position, ix=geo.index?geo.index.array:[...Array(p.count).keys()];
+  const par=[...Array(p.count).keys()], find=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i}, join=(a,b)=>par[find(a)]=find(b), same=new Map();
+  for(let i=0;i<p.count;i++){const k=Math.round(p.getX(i)*500)+','+Math.round(p.getY(i)*500)+','+Math.round(p.getZ(i)*500); same.has(k)?join(i,same.get(k)):same.set(k,i)}
+  for(let i=0;i<ix.length;i+=3){join(ix[i],ix[i+1]);join(ix[i+1],ix[i+2])}
+  const out=new Map();
+  for(let i=0;i<ix.length;i+=3){const r=find(ix[i]);if(!out.has(r))out.set(r,[]);out.get(r).push(ix[i],ix[i+1],ix[i+2])}
+  return [...out.values()];
+}
+const PAINT={Paint_Mint:'#b3121b',Paint_Cream:'#161616',Seat_Brown:'#141414',Seam:'#3a3a3a'};
+const bins=new Map();
+glb.traverse(o=>{
+  if(!o.isMesh)return;
+  let node=o; while(node.parent!==glb&&!/^(Body|Fork|Swingarm|Side_Stand|Wheel_Front|Wheel_Rear)$/.test(node.name))node=node.parent;
+  const g=o.geometry.clone().applyMatrix4(o.matrixWorld), p=g.attributes.position, n=g.attributes.normal, uv=g.attributes.uv, m=o.material.name, pt=V(0,0,0);
+  for(const tri of islands(g)){
+    const box=new THREE.Box3(); for(const i of tri)box.expandByPoint(pt.fromBufferAttribute(p,i));
+    const id=classify(node.name,m,box.getCenter(V(0,0,0))); if(!id)continue;
+    const k=id+'|'+m; let b=bins.get(k); if(!b)bins.set(k,b={id,m,mat:o.material,pos:[],nor:[],uv:[]});
+    for(const i of tri){b.pos.push(p.getX(i),p.getY(i),p.getZ(i)); b.nor.push(n.getX(i),n.getY(i),n.getZ(i)); if(uv)b.uv.push(uv.getX(i),uv.getY(i))}
+  }
+});
+for(const b of bins.values()){
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(b.pos,3));
+  g.setAttribute('normal',new THREE.Float32BufferAttribute(b.nor,3));
+  if(b.uv.length)g.setAttribute('uv',new THREE.Float32BufferAttribute(b.uv,2));
+  const mesh=new THREE.Mesh(g,b.mat.clone()), host=moving[b.id]||moto;
+  if(PAINT[b.m]){mesh.material.color.set(PAINT[b.m]); mesh.material.map=null}
+  if(moving[b.id]){g.translate(-host.position.x,-host.position.y,-host.position.z); mesh.material.side=THREE.DoubleSide}
+  host.add(mesh); add(b.id,mesh);
+}
+
+// ---------- o que a Biz tem e o modelo não ----------
+const mat=(color,o={})=>new THREE.MeshStandardMaterial({color,roughness:.45,metalness:.3,...o});
+const metal=()=>mat('#c9ced6',{metalness:1,roughness:.28}), black=()=>mat('#1b1b1d',{roughness:.75});
+const mesh=(geo,m,parent,pos=[0,0,0],rot=[0,0,0])=>{const o=new THREE.Mesh(geo,m);o.position.set(...pos);o.rotation.set(...rot);parent.add(o);return o};
+const rod=(a,b,r,m,parent)=>{const d=V(...b).sub(V(...a)), o=mesh(new THREE.CylinderGeometry(r,r,d.length(),16),m,parent);o.position.set(...a).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return o};
+const item=(id,parent,pos=[0,0,0])=>{const g=new THREE.Group();g.position.set(...pos);parent.add(g);add(id,g);return g};
+const tag=(id,g)=>add(id,g);   // liga as malhas criadas depois
+
+const pegs=new THREE.Group(); moto.add(pegs);
+for(const s of [1,-1]){rod([s*.1,.24,-.1],[s*.24,.24,-.1],.014,metal(),pegs); rod([s*.22,.24,-.1],[s*.33,.24,-.1],.028,black(),pegs)}
+tag('pedaleira',pegs);
+const shifter=pivot(.255,.24,-.08);
+for(const [id,dz] of [['cambio_ponta',.16],['cambio_calc',-.14]]){
+  const g=item(id,shifter);
+  rod([0,0,0],[.005,.035,dz],.012,metal(),g); rod([-.025,.035,dz],[.075,.035,dz],.024,black(),g);
+}
+rod([-.06,0,0],[0,0,0],.016,metal(),shifter);
+const brake=pivot(-.255,.24,-.08);
+{const g=item('pedalfreio',brake); rod([.07,0,0],[0,0,0],.016,metal(),g); rod([0,0,0],[-.01,.03,.2],.013,metal(),g);
+ mesh(new THREE.BoxGeometry(.085,.024,.075),black(),g,[-.02,.035,.22]);}
+const kickArm=pivot(-.19,.29,-.27);
+{const g=item('kick',kickArm); rod([0,0,0],[-.035,.17,-.13],.014,metal(),g); rod([-.05,.17,-.13],[.03,.17,-.13],.022,black(),g);
+ mesh(new THREE.CylinderGeometry(.028,.028,.04,20),black(),g,[0,0,0],[0,0,Math.PI/2]);}
+{const g=item('oleo',moto,[-.175,.2,-.24]); rod([0,0,0],[-.035,.06,.03],.008,metal(),g); mesh(new THREE.SphereGeometry(.022,20,14),mat('#e8b400'),g,[-.04,.072,.035]);}
+const switches=(id,y,color)=>{const g=item(id,moto,[.2,y,.205]); mesh(new THREE.BoxGeometry(.018,.009,.012),mat(color),g)};
+switches('seta',.952,'#ffb000'); switches('farolsw',1.004,'#4d9dff');
+const under=new THREE.Group(); moto.add(under);
+{const t=item('tanque',under,[0,.775,-.6]); mesh(new THREE.CylinderGeometry(.052,.058,.045,28),metal(),t); mesh(new THREE.CylinderGeometry(.036,.036,.02,24),black(),t,[0,.032,0]);
+ const box=item('porta',under,[0,.73,-.34]); mesh(new THREE.BoxGeometry(.23,.02,.3),black(),box,[0,-.02,0]);
+ for(const [w,d,x,z] of [[.23,.02,0,.15],[.23,.02,0,-.15],[.02,.3,.115,0],[.02,.3,-.115,0]])mesh(new THREE.BoxGeometry(w,.06,d),mat('#33363c'),box,[x,.01,z]);}
+under.visible=false;
+// as malhas acima foram criadas depois do grupo: marcar a que peça pertencem
+for(const [id,list] of Object.entries(P))for(const o of list)o.traverse(c=>{if(c.isMesh)c.userData.part=id});
+
+// ================= simulação =================
+const fresh=()=>({chave:false,ligada:false,marcha:0,vel:0,cavalete:true,banco:false,seta:false,farol:false});
+let S=fresh(), msg='';
+const anims=new Map(), ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
+const tween=(key,dur,fn)=>{let t=0;anims.set(key,dt=>{t=Math.min(1,t+dt/dur);fn(ease(t),t);return t===1})};
+const bump=(key,fn,dur=.9)=>tween(key,dur,(k,t)=>fn(Math.sin(Math.PI*t),t));
+const meshesOf=id=>{const out=[];for(const o of P[id]||[])o.traverse(c=>{if(c.isMesh&&!c.userData.overlay)out.push(c)});return out};
+const glow=(ids,v,color)=>ids.forEach(id=>meshesOf(id).forEach(c=>{
+  const m=c.material; if(!m.emissive)return; m.userData.e??=[m.emissive.clone(),m.emissiveIntensity];
+  if(v){m.emissive.set(color);m.emissiveIntensity=v}else{m.emissive.copy(m.userData.e[0]);m.emissiveIntensity=m.userData.e[1]}}));
+const lerp=(key,obj,prop,to,dur=.8)=>{const from=obj[prop];tween(key,dur,k=>obj[prop]=from+(to-from)*k)};
+function pose(instant){
+  const set=(key,obj,prop,to)=>instant?obj[prop]=to:lerp(key,obj,prop,to);
+  set('stand',moving.cavalete.rotation,'x',S.cavalete?-1.05:0);
+  set('standz',moving.cavalete.rotation,'z',S.cavalete?.28:0);
+  set('seat',moving.banco.rotation,'x',S.banco?1.05:0);
+  under.visible=S.banco;
+  glow(['farol'],S.farol?2.5:0,'#fff3c4');
+  glow(['painel'],S.chave&&S.marcha===0?1.2:0,'#22d060');
+}
+const brakeLight=k=>glow(['lanterna'],k>.05?3:0,'#ff1420');
+const why=t=>{msg=t;return false};
+// cada ação devolve false (com o motivo em msg) quando a moto real não faria aquilo
+const FAZ={
+  cavalete:()=>{S.cavalete=!S.cavalete; pose()},
+  banco:()=>{S.banco=!S.banco; pose()},
+  chave:()=>{S.chave=!S.chave; if(!S.chave){S.ligada=false;S.vel=0;S.seta=false;S.farol=false} pose()},
+  desliga:()=>{if(S.marcha)return why('Coloque em ponto morto antes.'); S.chave=S.ligada=S.farol=S.seta=false; pose()},
+  partida:()=>{
+    if(!S.chave)return why('Ligue a ignição primeiro.');
+    if(S.marcha)return why('Coloque em ponto morto antes da partida.');
+    S.ligada=S.farol=true; pose(); bump('shake',(k,t)=>moto.position.x=Math.sin(t*90)*.006*k)},
+  kick:()=>{
+    if(S.ligada)return why('Nunca acione o pedal de partida com o motor ligado.');
+    bump('kick',k=>kickArm.rotation.x=-k*1.1); return FAZ.partida()},
+  sobe:()=>{
+    bump('shift',k=>shifter.rotation.x=k*.28,.6);
+    if(S.marcha<4)S.marcha++; else if(!S.vel)S.marcha=0; else return why('Já está na 4ª. Direto para N só com a moto parada.');
+    if(S.vel)S.vel=S.marcha*15;
+    pose()},
+  desce:()=>{
+    bump('shift',k=>shifter.rotation.x=-k*.28,.6);
+    if(!S.marcha)return why('Já está em ponto morto.');
+    S.marcha--; S.vel=Math.min(S.vel,S.marcha*15); pose()},
+  acelera:()=>{
+    bump('gas',k=>moving.acelerador.rotation.x=-k*.7);
+    if(!S.ligada)return why('O motor está desligado.');
+    if(S.cavalete)return why('Recolha o cavalete antes de sair.');
+    if(S.marcha)S.vel=S.marcha*15},
+  solta:()=>{S.vel=Math.min(S.vel,S.marcha*10); bump('gas',k=>moving.acelerador.rotation.x=k*.2)},
+  freiod:()=>{bump('fd',k=>{moving.freiod.rotation.y=k*.22; brakeLight(k)}); S.vel=Math.max(0,S.vel-20)},
+  freiot:()=>{bump('ft',k=>{brake.rotation.x=k*.2; brakeLight(k)}); S.vel=Math.max(0,S.vel-20)},
+  farol:()=>{S.farol=!S.farol; pose()},
+  seta:()=>{S.seta=!S.seta},
+  buzina:()=>{msg='Bi bi!'},
+};
+// o que cada peça faz quando clicada fora das aulas
+const ACT={
+  cavalete:['Baixar / recolher','cavalete'], banco:['Abrir / fechar','banco'], tanque:['Abrir / fechar banco','banco'], porta:['Abrir / fechar banco','banco'],
+  chave:['Girar a chave','chave'], partida:['Dar a partida','partida'], kick:['Acionar','kick'], cambio_ponta:['Pisar na ponta','sobe'], cambio_calc:['Pisar no calcanhar','desce'],
+  acelerador:['Acelerar','acelera'], freiod:['Apertar','freiod'], pedalfreio:['Pisar','freiot'], farol:['Acender / apagar','farol'], farolsw:['Acender / apagar','farol'],
+  seta:['Ligar / desligar seta','seta'], piscad:['Ligar / desligar seta','seta'], piscat:['Ligar / desligar seta','seta'], buzina:['Buzinar','buzina'],
+};
+
+// ================= vistas =================
+const ids=s=>s.split(' ');
+const VIEWS={
+  geral:{nome:'A moto',cam:[2.5,1.35,1.9],alvo:[0,.6,0],ids:ids('farol farolcarc escudo piscad espelho guidao painel banco bagageiro carenagem lanterna piscat placa paralamad paralamat assoalho gancho portaobj chave cavalete cavaletec pedaleira chassi')},
+  rodas:{nome:'Rodas e freios',cam:[2.2,.8,1.6],alvo:[0,.4,.1],ids:ids('pneud pneut rodas freiodisco garfo paralamad amortecedor balanca pedalfreio')},
+  motor:{nome:'Motor',cam:[-1.7,.85,-1],alvo:[0,.3,-.35],ids:ids('motor cilindro escape oleo kick filtro transmissao amortecedor balanca')},
+  guidao:{nome:'Guidão',cam:[0,1.95,-.85],alvo:[0,.93,.22],ids:ids('acelerador freiod partida manopla buzina seta farolsw painel espelho chave reservatorio gancho portaobj guidao')},
+  pes:{nome:'Pés',cam:[0,2.15,-1.05],alvo:[0,.22,-.02],solo:ids('cambio_ponta cambio_calc pedalfreio pedaleira cavalete cavaletec kick'),ids:ids('cambio_ponta cambio_calc pedalfreio pedaleira cavalete kick cavaletec')},
+  banco:{nome:'Sob o banco',cam:[1.6,2.2,-1.75],alvo:[0,.8,-.3],ids:ids('banco tanque porta bagageiro')},
+  aula:{nome:'Pilotar',cam:[2.3,1.5,1.5],alvo:[0,.55,0],ids:Object.keys(window.PARTES)},
+  luzes:{nome:'Luzes',cam:[2.5,1.35,1.9],alvo:[0,.6,0],ids:Object.keys(LAMPS).map(k=>'l_'+k)},
+};
+const GROUPS={Moto:['geral','rodas','motor'],Comandos:['guidao','pes','banco'],Pilotar:['aula'],Painel:['luzes']};
+const ICONS={
+  Moto:'<circle cx="5.5" cy="16.5" r="3"/><circle cx="18.5" cy="16.5" r="3"/><path d="M5.5 16.5L9 11h5l4.500 5.500M13 7h3l2.500 9.500M8 11H5"/>',
+  Comandos:'<path d="M3 9h4l2 3h6l2-3h4M12 12v7"/><circle cx="12" cy="12" r="2"/>',
+  Pilotar:'<circle cx="12" cy="12" r="9"/><path d="M10 8.500l6 3.500-6 3.500z"/>',
+  Painel:'<path d="M12 4l9 16H3zM12 10v4M12 17v.01"/>',
+};
+
+// ---------- destaque ----------
+let overlays=[];
+function overlay(id,color){
+  for(const m of meshesOf(id))for(const [depthTest,opacity] of [[false,.3],[true,.75]]){
+    const o=new THREE.Mesh(m.geometry,new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthTest,depthWrite:false,side:THREE.DoubleSide,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-2}));
+    o.userData.overlay=true; o.renderOrder=depthTest?11:10; o.raycast=()=>{}; m.add(o); overlays.push(o);
+  }
+}
+function ghost(on,keep=[]){
+  moto.traverse(c=>{
+    if(!c.isMesh||c.userData.overlay)return;
+    const m=c.material, g=on&&!keep.includes(c.userData.part);
+    m.userData.solid??={t:m.transparent,o:m.opacity,d:m.depthWrite};
+    const s=m.userData.solid;
+    m.transparent=g||s.t; m.opacity=g?.07:s.o; m.depthWrite=g?false:s.d; m.needsUpdate=true; c.userData.ghost=g;
+  });
+}
+
+// ================= interface =================
+let view='geral', sel=null, hover=null, quiz=null, aula=null, flight=null;
+let seen=new Set(); try{seen=new Set(JSON.parse(localStorage.getItem('openmotto')||'[]'))}catch{}
+function mark(){
+  for(const o of overlays){o.removeFromParent();o.material.dispose()} overlays=[];
+  if(!quiz&&sel)overlay(sel,'#3e6ae1');
+  if(hover&&hover!==sel)overlay(hover,'#8fabf0');
+}
+function fly(pos,target,instant){
+  const p0=camera.position.clone(), t0=controls.target.clone(), p=V(...pos), t=V(...target);
+  if(camera.aspect<1)p.sub(t).multiplyScalar(1.5).add(t);
+  controls.enabled=false;
+  const go=k=>{camera.position.lerpVectors(p0,p,k); controls.target.lerpVectors(t0,t,k); camera.lookAt(controls.target); camera.updateMatrixWorld();
+    if(k===1){controls.enabled=true; controls.minDistance=.3; controls.maxDistance=8; flight=null}};
+  if(instant){flight=null;go(1)} else {let x=0;flight=dt=>{x=Math.min(1,x+dt/1.1);go(ease(x))}}
+}
+// aponta a câmera para a peça, do lado em que ela está
+function aim(id){
+  const box=new THREE.Box3(); moto.updateMatrixWorld(true); for(const m of meshesOf(id))box.expandByObject(m);
+  if(box.isEmpty())return;
+  const foot=['cambio_ponta','cambio_calc','pedalfreio'].includes(id);
+  if(view==='aula')ghost(foot,VIEWS.pes.solo);
+  if(foot&&view==='aula')return fly(VIEWS.pes.cam,VIEWS.pes.alvo);
+  const c=box.getCenter(V(0,0,0)), size=box.getSize(V(0,0,0)).length();
+  if(c.y>.9&&Math.abs(c.x)<.45&&c.z<.4&&c.z>.1)return fly(VIEWS.guidao.cam,[c.x*.4,.95,.22]);
+  const side=c.x<-.05?-1:1, dist=Math.max(1.3,size*2.2);
+  const dir=V(side,.55,c.z>.3?.8:c.z<-.4?-.6:.25).normalize().multiplyScalar(dist).add(c);
+  fly(dir.toArray(),c.toArray());
+}
+function setView(name,instant){
+  view=name; sel=hover=null; quiz=null; aula=null; anims.clear(); msg='';
+  moto.position.x=0; shifter.rotation.x=brake.rotation.x=kickArm.rotation.x=0; moving.freiod.rotation.y=moving.acelerador.rotation.x=0; brakeLight(0);
+  S=fresh(); S.banco=name==='banco'; pose(true);
+  const v=VIEWS[name];
+  ghost(!!v.solo,v.solo);
+  resize(); fly(v.cam,v.alvo,instant); build();
+}
+function build(){
+  const group=Object.keys(GROUPS).find(g=>GROUPS[g].includes(view)), lamps=view==='luzes';
+  $('groups').innerHTML=Object.entries(GROUPS).map(([g,l])=>`<button data-view="${l.includes(view)?view:l[0]}" aria-pressed="${g===group}"><svg viewBox="0 0 24 24">${ICONS[g]}</svg>${g}</button>`).join('');
+  $('tabs').innerHTML=view==='aula'?AULAS.map((a,i)=>`<button data-aula="${a.id}" aria-pressed="${aula?.a===a}">${a.nome}</button>`).join('')
+    :GROUPS[group].length<2?'':GROUPS[group].map(k=>`<button data-view="${k}" aria-pressed="${k===view}">${VIEWS[k].nome}</button>`).join('');
+  $('lamps').style.display=lamps?'grid':'none';
+  renderer.domElement.style.opacity=lamps?0:1;
+  $('calls').innerHTML=view==='geral'&&!quiz?CALLS.map(([a,t,n])=>`<button class="call" data-faz="${a}" data-call="${a}"><small></small><b>${n}</b></button>`).join(''):'';
+  if(view==='pes'&&!quiz)$('calls').innerHTML=PEDAIS.map(([id,cima,nome])=>`<button class="call" data-id="${id}" data-pedal="${id}"><small>${cima}</small><b>${nome}</b></button>`).join('');
+  $('lamps').innerHTML=!lamps?'':Object.entries(LAMPS).map(([k,l])=>
+    `<button data-id="l_${k}" aria-label="${quiz?'símbolo':l[0]}" style="color:${l[3]}"><svg viewBox="-55 -55 110 110" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${l[4]}</svg></button>`).join('');
+  panel(); mark();
+}
+const CALLS=[['banco','Abrir','Banco',[0,.86,-.45],'banco'],['chave','Ligar','Ignição',[0,1.12,.25],'chave'],['cavalete','Recolher','Cavalete',[.42,.3,.12],'cavalete']];
+const PEDAIS=[['cambio_ponta','Pé esquerdo · sobe','Ponta',[.32,.28,.09]],['cambio_calc','Pé esquerdo · desce','Calcanhar',[.32,.28,-.22]],['pedalfreio','Pé direito','Freio',[-.27,.27,.14]]];
+function panel(){
+  document.body.classList.toggle('aula',view==='aula'&&!!aula);
+  const hud=$('hud'); hud.style.display=view==='luzes'||view==='rodas'||view==='motor'?'none':'flex';
+  hud.innerHTML=`<span class="${S.ligada?'on':''}">${S.ligada?'Motor ligado':S.chave?'Ignição ON':'Desligada'}</span>`+
+    `<span class="gears">${['N',1,2,3,4].map((g,i)=>`<i class="${i===S.marcha?(i?'at':'at n'):''}">${g}</i>`).join('')}</span><span>${S.vel} km/h</span>`+(S.seta?'<span class="blink">seta</span>':'');
+  if(view==='aula')return lessonPanel();
+  if(quiz)return quizPanel();
+  const v=VIEWS[view], d=sel&&I[sel], a=sel&&ACT[sel];
+  $('info').innerHTML=(d
+    ?`<p class="kicker">${v.nome}</p><h2>${d[0]}</h2><p>${d[1]}</p>`+(d[2]?`<p class="tip"><b>${view==='luzes'?'O que fazer':'Fique de olho'}</b>${d[2]}</p>`:'')+(a?`<button class="action" data-faz="${a[1]}">${a[0]}</button>`:'')
+    :`<p class="kicker">${seen.size} peças vistas</p><h2>${v.nome}</h2><p>Clique numa peça, ou escolha um nome na lista, para saber o que ela faz.</p>`)+(msg?`<p class="tip bad">${msg}</p>`:'');
+  list('Peças',`${v.ids.filter(i=>seen.has(i)).length}/${v.ids.length}`,v.ids.map(id=>`<button data-id="${id}" class="${id===sel?'sel':''} ${seen.has(id)?'seen':''}">${I[id][0]}</button>`).join(''),
+    `<button class="action line" id="quizbtn">Testar o que aprendi</button>`);
+}
+function list(title,count,rows,foot){
+  const y=$('list')?.dataset.de===view?$('list').scrollTop:0;
+  $('index').innerHTML=`<div class="box"><div class="head">${title}<span>${count}</span></div><div id="list">${rows}</div></div>${foot}`;
+  const l=$('list'); l.dataset.de=view; l.scrollTop=y;
+  const row=l.querySelector('.sel');
+  if(row){const top=row.offsetTop-l.offsetTop; if(top<l.scrollTop||top>l.scrollTop+l.clientHeight-row.offsetHeight)l.scrollTop=top-l.clientHeight/2}
+}
+function choose(id){
+  sel=id; msg=''; seen.add(id);
+  try{localStorage.setItem('openmotto',JSON.stringify([...seen]))}catch{}
+  panel(); mark(); $('info').scrollTop=0;
+}
+
+// ---------- aulas ----------
+function startLesson(id){
+  const a=AULAS.find(x=>x.id===id);
+  aula={a,i:0}; sel=hover=null; msg=''; anims.clear(); S=fresh(); ghost(false);
+  if(a.precisa==='ligada'||a.precisa==='andando'){S.chave=S.ligada=S.farol=true;S.cavalete=false}
+  if(a.precisa==='andando'){S.marcha=4;S.vel=60}
+  pose(true); showStep(); build();
+}
+function showStep(){
+  const p=aula.a.passos[aula.i];
+  sel=p?.alvo||null;
+  if(sel)aim(sel); else {ghost(false); fly(VIEWS.aula.cam,VIEWS.aula.alvo)}
+}
+function step(){
+  const p=aula.a.passos[aula.i]; if(!p)return;
+  msg='';
+  if(p.faz&&FAZ[p.faz]()===false){panel();return}
+  aula.i++; showStep(); panel(); mark();
+}
+function lessonPanel(){
+  if(!aula){
+    $('info').innerHTML=`<p class="kicker">Simulação</p><h2>Aprenda a pilotar</h2><p>Escolha uma aula. Em cada passo, clique na peça marcada em azul, na moto, para fazer o movimento.</p><p class="tip"><b>Antes da rua</b>Para andar em via pública é preciso habilitação na categoria A. Treine em local fechado, com quem sabe.</p>`;
+    list('Aulas',AULAS.length,AULAS.map(a=>`<button data-aula="${a.id}">${a.nome}</button>`).join(''),''); return;
+  }
+  const {a,i}=aula, p=a.passos[i];
+  $('info').innerHTML=p
+    ?`<p class="kicker">${a.nome} · passo ${i+1} de ${a.passos.length}</p><div class="bar"><i style="width:${i/a.passos.length*100}%"></i></div><h2>${p.t}</h2><p>${p.d}</p>`+
+      (p.alvo?`<p class="tip"><b>Clique em</b>${I[p.alvo][0]}</p>`:'')+(msg?`<p class="tip bad">${msg}</p>`:'')+`<button class="action" id="doit">${p.alvo?'Fazer por mim':'Feito'}</button>`
+    :`<p class="kicker">${a.nome}</p><h2>Aula concluída</h2><p>Repita até fazer sem ler.</p>`+
+      (AULAS[AULAS.indexOf(a)+1]?`<button class="action" data-aula="${AULAS[AULAS.indexOf(a)+1].id}">Próxima aula</button>`:'')+`<button class="action line" data-aula="${a.id}">Repetir</button>`;
+  list(a.nome,`${Math.min(i,a.passos.length)}/${a.passos.length}`,a.passos.map((x,n)=>`<button data-step="${n}" class="${n===i?'sel':''} ${n<i?'seen':''}">${x.t}</button>`).join(''),'');
+}
+
+// ---------- teste ----------
+function startQuiz(){
+  const order=[...VIEWS[view].ids];
+  for(let i=order.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[order[i],order[j]]=[order[j],order[i]]}
+  quiz={order:order.slice(0,10),i:0,hits:0,missed:false,msg:''}; sel=hover=null; build();
+}
+function quizPanel(){
+  const q=quiz,n=q.order.length;
+  $('index').innerHTML='';
+  $('info').innerHTML=(q.i>=n
+    ?`<p class="kicker">Resultado</p><h2>${q.hits} de ${n}</h2><p>Acertos de primeira.</p><button class="action" id="quizbtn">Jogar de novo</button>`
+    :`<p class="kicker">Pergunta ${q.i+1} de ${n}</p><div class="bar"><i style="width:${q.i/n*100}%"></i></div><h2>${I[q.order[q.i]][0]}</h2><p>Clique nessa peça. Se estiver escondida, gire a vista.</p><p>${q.msg}</p><button class="action" id="skip">Me mostre</button>`)
+    +`<button class="action line" id="quit">Sair</button>`;
+}
+function reveal(msg_){
+  const q=quiz; q.locked=true; q.msg=msg_; sel=null; quizPanel();
+  overlay(q.order[q.i],'#35d07f');
+  setTimeout(()=>{if(quiz!==q)return; q.i++; q.missed=q.locked=false; q.msg=''; mark(); quizPanel()},1100);
+}
+function pick(id){
+  if(view==='aula'){
+    if(!aula?.a.passos[aula.i])return;
+    const p=aula.a.passos[aula.i];
+    if(id===p.alvo)step(); else{msg=`Isso é: ${I[id][0]}. Procure a peça em azul.`; panel()}
+    return;
+  }
+  if(!quiz)return choose(id);
+  const q=quiz; if(q.i>=q.order.length||q.locked)return;
+  if(id===q.order[q.i]){if(!q.missed)q.hits++; reveal('<span class="good-t">Certo.</span>')}
+  else{q.missed=true; q.msg=`<span class="bad-t">Essa é: ${I[id][0]}.</span> Tente de novo.`; quizPanel()}
+}
+function doIt(name){msg=''; FAZ[name](); panel(); mark()}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button'); if(!t)return;
+  if(t.dataset.view)setView(t.dataset.view);
+  else if(t.dataset.aula)startLesson(t.dataset.aula);
+  else if(t.dataset.faz)doIt(t.dataset.faz);
+  else if(t.dataset.pedal){if(!quiz){pick(t.dataset.id); doIt(ACT[t.dataset.id][1])}else pick(t.dataset.id)}
+  else if(t.dataset.id){ if(!quiz)aimIfHidden(t.dataset.id); pick(t.dataset.id)}
+  else if(t.id==='doit')step();
+  else if(t.id==='quizbtn')startQuiz();
+  else if(t.id==='quit'){quiz=null;build()}
+  else if(t.id==='skip'&&!quiz.locked){quiz.missed=true; aimIfHidden(quiz.order[quiz.i]); reveal('É esta, em verde.')}
+});
+const aimIfHidden=id=>{if(!id.startsWith('l_')&&view!=='banco'&&view!=='pes')aim(id)};
+
+// ---------- clique no 3D ----------
+const ray=new THREE.Raycaster(), mouse=new THREE.Vector2();
+const shown=o=>{for(;o;o=o.parent)if(!o.visible)return false;return true};
+function partAt(e){
+  mouse.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1);
+  ray.setFromCamera(mouse,camera); moto.updateMatrixWorld();
+  const list=VIEWS[view].ids;
+  for(const hit of ray.intersectObject(moto,true)){
+    if(hit.object.userData.ghost||!shown(hit.object))continue;
+    const id=hit.object.userData.part; return list.includes(id)?id:null;
+  }
+  return null;
+}
+const cv=renderer.domElement; let down=null, last=0;
+cv.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+cv.addEventListener('pointerup',e=>{
+  if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<6){
+    const id=partAt(e);
+    if(id){const act=view!=='aula'&&!quiz&&ACT[id]; pick(id); if(act)doIt(act[1])}
+  }
+  down=null;
+});
+cv.addEventListener('pointermove',e=>{
+  if(performance.now()-last<60)return; last=performance.now();
+  const id=down?null:partAt(e);
+  if(id!==hover){hover=id;mark()}
+  cv.style.cursor=id?'pointer':'grab';
+  Object.assign($('tag').style,{display:id&&!quiz?'block':'none',left:e.clientX+14+'px',top:e.clientY+14+'px'});
+  if(id)$('tag').textContent=I[id][0];
+});
+
+// ================= laço =================
+function resize(){
+  const W=innerWidth,H=innerHeight;
+  renderer.setSize(W,H); camera.aspect=W/H; camera.clearViewOffset();
+  if(W<=800)camera.setViewOffset(W,H,0,view==='aula'?H*.06:H*.07,W,H);
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize',resize);
+const clock=new THREE.Clock(), pt=V(0,0,0);
+function frame(){
+  const dt=Math.min(clock.getDelta(),.05);
+  for(const [k,f] of anims)if(f(dt))anims.delete(k);
+  flight?flight(dt):controls.update();
+  if(S.seta){const on=Math.sin(clock.elapsedTime*9)>0; glow(['piscad','piscat'],on?4:0,'#ff9a00'); frame.seta=true}
+  else if(frame.seta){glow(['piscad','piscat'],0); frame.seta=false}
+  renderer.render(scene,camera);
+  for(const [id,,,at] of PEDAIS){
+    const b=document.querySelector(`[data-pedal="${id}"]`); if(!b)continue;
+    pt.set(...at).project(camera); b.style.display=flight?'none':''; b.style.left=(pt.x+1)/2*innerWidth+'px'; b.style.top=(1-pt.y)/2*innerHeight+'px';
+  }
+  for(const [a,verb,,at,key] of CALLS){
+    const b=document.querySelector(`[data-call="${a}"]`); if(!b)continue;
+    pt.set(...at).project(camera);
+    b.style.display=flight?'none':''; b.style.left=(pt.x+1)/2*innerWidth+'px'; b.style.top=(1-pt.y)/2*innerHeight+'px';
+    const on=key==='cavalete'?!S.cavalete:S[key];
+    const t={banco:on?'Fechar':'Abrir',chave:on?'Desligar':'Ligar',cavalete:on?'Baixar':'Recolher'}[key];
+    if(b.firstChild.textContent!==t)b.firstChild.textContent=t;
+  }
+}
+camera.position.set(5,3,4); controls.target.set(0,.6,0);
+const [first,pre]=location.hash.slice(1).split(':');
+resize(); setView(VIEWS[first]?first:'geral',!!first);
+if(pre&&view==='aula')startLesson(pre); else if(pre&&I[pre])choose(pre);
+renderer.setAnimationLoop(frame);
+window.ready=true; $('err').style.display='none';
+window.app={setView,startLesson,step,pick,partAt,choose,I,P,VIEWS,ACT,AULAS,quiz:()=>quiz,aula:()=>aula,estado:()=>S};
+</script>
+</body>
+</html>
