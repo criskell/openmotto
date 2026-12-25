@@ -2,7 +2,9 @@
 
 Learn to ride a small step-through motorcycle (semi-automatic, like a Honda Biz), in 3D. The interface is in Portuguese.
 
-Run it by opening `index.html`. It needs internet and WebGL.
+**Demo:** https://criskell.github.io/openmotto/
+
+Run it locally by opening `index.html`. It needs internet and WebGL.
 
 It is a study aid, not a substitute for lessons or your bike's manual.
 
